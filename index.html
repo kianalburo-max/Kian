@@ -37,6 +37,11 @@ td{padding:8px;border-top:1px solid var(--line);font-size:14px}
 .tag{padding:2px 8px;border-radius:99px;font-size:12px;background:var(--sage);color:var(--ink)}
 .late{color:var(--red);font-weight:600}.empty{padding:18px;color:var(--mute)}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;display:none;max-width:90%}
+</style>
+<style>
+a{color:var(--g)}
+td:last-child{white-space:nowrap}
+#toast{z-index:60}
 </style></head><body>
 <div id="who" style="display:flex;gap:8px;align-items:center;justify-content:flex-end;padding:10px 16px 0;max-width:900px;margin:auto;font-size:13px"></div>
 <header><h1>Library Management System</h1><p>Members, books, loans and fines in one place. Data is saved on this device.</p></header>
@@ -81,7 +86,7 @@ E.f.forEach(function(f,i){h+='<div><label>'+f+(i<E.req?" *":"")+'</label><input 
 if(t=="Librarians")h+='<div><label>Password (6+ characters) *</label><input id="f_Password" type="password" autocomplete="new-password"></div>';
 h+='<button class="p" onclick="addEnt(\''+t+'\')">Add '+E.one+'</button></div><input id="q" placeholder="Search '+t.toLowerCase()+'" oninput="filt()" style="margin-bottom:10px">';
 h+='<div class="wrap"><table id="tb"><tr><th>ID</th>'+E.f.map(function(f){return '<th>'+f+'</th>'}).join("")+'<th></th></tr>';
-D[E.k].slice().reverse().forEach(function(x){h+='<tr><td>'+x.id+'</td>'+E.f.map(function(f){return '<td>'+esc(x[f])+'</td>'}).join("")+'<td><button class="s" onclick="delEnt(\''+t+'\','+x.id+')">Delete</button></td></tr>'});
+D[E.k].slice().reverse().forEach(function(x){h+='<tr><td>'+x.id+'</td>'+E.f.map(function(f){return '<td>'+esc(x[f])+'</td>'}).join("")+'<td><button class="s" onclick="editEnt(\''+t+'\','+x.id+')">Edit</button> <button class="s" onclick="delEnt(\''+t+'\','+x.id+')">Delete</button></td></tr>'});
 return h+'</table></div>'}
 function filt(){var v=document.getElementById("q").value.toLowerCase();document.querySelectorAll("#tb tr").forEach(function(r,i){if(i)r.style.display=r.textContent.toLowerCase().indexOf(v)>-1?"":"none"})}
 async function addEnt(t){var E=ENT[t],o={id:D.id++},un="";
@@ -99,7 +104,7 @@ function borrow(){var h='<h2>Borrowings</h2><div class="add"><div><label>Member 
 '<div><label>Borrow date (past date makes it overdue)</label><input id="bd" type="date" value="'+today+'"></div><button class="p" onclick="doBorrow()">Borrow ('+LOAN+' days)</button></div>';
 h+='<div class="wrap"><table><tr><th>ID</th><th>Member</th><th>Book</th><th>Librarian</th><th>Borrowed</th><th>Due</th><th>Returned</th><th>Status</th><th></th></tr>';
 D.borrowings.slice().reverse().forEach(function(b){var od=b.Status=="Borrowed"&&b.DueDate<today;
-h+='<tr><td>'+b.id+'</td><td>'+esc(nm(find("members",b.MemberID)))+'</td><td>'+esc((find("books",b.BookID)||{}).Title)+'</td><td>'+esc(nm(find("librarians",b.LibrarianID)))+'</td><td>'+b.BorrowDate+'</td><td class="'+(od?"late":"")+'">'+b.DueDate+'</td><td>'+(b.ReturnDate||"")+'</td><td><span class="tag">'+b.Status+'</span></td><td>'+(b.Status=="Borrowed"?'<button class="s" onclick="doReturn('+b.id+')">Return</button>':"")+'</td></tr>'});
+h+='<tr><td>'+b.id+'</td><td>'+esc(nm(find("members",b.MemberID)))+'</td><td>'+esc((find("books",b.BookID)||{}).Title)+'</td><td>'+esc(nm(find("librarians",b.LibrarianID)))+'</td><td>'+b.BorrowDate+'</td><td class="'+(od?"late":"")+'">'+b.DueDate+'</td><td>'+(b.ReturnDate||"")+'</td><td><span class="tag">'+b.Status+'</span></td><td>'+(b.Status=="Borrowed"?'<button class="s" onclick="doReturn('+b.id+')">Return</button>':"")+' <button class="s" onclick="editBorrow('+b.id+')">Edit</button> <button class="s" onclick="delBorrow('+b.id+')">Delete</button></td></tr>'});
 if(!D.borrowings.length)h+='<tr><td colspan="9" class="empty">No loans yet. Choose a member, book and librarian above.</td></tr>';
 return h+'</table></div>'}
 function doBorrow(){var m=document.getElementById("bm").value,b=document.getElementById("bb").value,l=document.getElementById("bl").value,d=document.getElementById("bd").value||today;
@@ -112,22 +117,75 @@ if(late>0){D.fines.push({id:D.id++,BorrowID:id,FineAmount:late*RATE,PaymentStatu
 save();render();toast(msg)}
 function fines(){var h='<h2>Fines</h2><div class="wrap"><table><tr><th>ID</th><th>Borrowing</th><th>Member</th><th>Book</th><th>Amount</th><th>Status</th><th>Paid on</th><th></th></tr>';
 D.fines.slice().reverse().forEach(function(f){var b=find("borrowings",f.BorrowID)||{};
-h+='<tr><td>'+f.id+'</td><td>'+f.BorrowID+'</td><td>'+esc(nm(find("members",b.MemberID)))+'</td><td>'+esc((find("books",b.BookID)||{}).Title)+'</td><td>'+f.FineAmount.toFixed(2)+'</td><td><span class="tag">'+f.PaymentStatus+'</span></td><td>'+(f.PaidDate||"")+'</td><td>'+(f.PaymentStatus=="Unpaid"?'<button class="s" onclick="payFine('+f.id+')">Mark paid</button>':"")+'</td></tr>'});
+h+='<tr><td>'+f.id+'</td><td>'+f.BorrowID+'</td><td>'+esc(nm(find("members",b.MemberID)))+'</td><td>'+esc((find("books",b.BookID)||{}).Title)+'</td><td>'+f.FineAmount.toFixed(2)+'</td><td><span class="tag">'+f.PaymentStatus+'</span></td><td>'+(f.PaidDate||"")+'</td><td>'+(f.PaymentStatus=="Unpaid"?'<button class="s" onclick="payFine('+f.id+')">Mark paid</button>':"")+' <button class="s" onclick="editFine('+f.id+')">Edit</button> <button class="s" onclick="delFine('+f.id+')">Delete</button></td></tr>'});
 if(!D.fines.length)h+='<tr><td colspan="8" class="empty">No fines. Late returns are charged '+RATE.toFixed(2)+' per day.</td></tr>';
 return h+'</table></div>'}
 function payFine(id){var f=find("fines",id);f.PaymentStatus="Paid";f.PaidDate=today;save();render();toast("Fine marked as paid.")}
 async function hp(u,p){var b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("lms:"+u.toLowerCase()+":"+p));return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")}
 function hasAcc(){return D.librarians.some(function(l){return l.PassHash})}
-function loginView(){var first=!hasAcc();return '<h2>'+(first?'Create the first librarian account':'Librarian log in')+'</h2><div class="add" style="max-width:420px;grid-template-columns:1fr">'+(first?'<div><label>First name *</label><input id="lf"></div><div><label>Last name *</label><input id="ll"></div>':'')+'<div><label>Username *</label><input id="lu" autocapitalize="none" autocomplete="username"></div><div><label>Password *'+(first?' (6+ characters)':'')+'</label><input id="lp" type="password" autocomplete="'+(first?'new-password':'current-password')+'"></div><button class="p" id="lgo" onclick="'+(first?'setup()':'login()')+'">'+(first?'Create account':'Log in')+'</button></div>'}
+function loginView(){var first=!hasAcc()||authMode=="signup";return '<h2>'+(first?(hasAcc()?'Sign up as a librarian':'Create the first librarian account'):'Librarian log in')+'</h2><div class="add" style="max-width:420px;grid-template-columns:1fr">'+(first?'<div><label>First name *</label><input id="lf"></div><div><label>Last name *</label><input id="ll"></div>':'')+'<div><label>Username *</label><input id="lu" autocapitalize="none" autocomplete="username"></div><div><label>Password *'+(first?' (6+ characters)':'')+'</label><input id="lp" type="password" autocomplete="'+(first?'new-password':'current-password')+'"></div><button class="p" id="lgo" onclick="'+(first?'setup()':'login()')+'">'+(first?'Create account':'Log in')+'</button>'+(hasAcc()?'<p style="margin:4px 0 0;font-size:13px">'+(first?'Already have an account? <a href="#" onclick="setAuth(\'login\');return false">Log in</a>':'New librarian? <a href="#" onclick="setAuth(\'signup\');return false">Sign up</a>')+'</p>':'')+'</div>'}
 async function login(){var u=document.getElementById("lu").value.trim().toLowerCase(),p=document.getElementById("lp").value,h=await hp(u,p);
 var L=D.librarians.filter(function(l){return l.Username==u&&l.PassHash==h})[0];
 if(!L){toast("Wrong username or password.");return}
-try{sessionStorage.setItem("lms-user",L.id)}catch(e){}tab="Dashboard";render();toast("Welcome, "+L.FirstName+".")}
+try{sessionStorage.setItem("lms-user",L.id)}catch(e){}authMode="login";tab="Dashboard";render();toast("Welcome, "+L.FirstName+".")}
 async function setup(){var f=document.getElementById("lf").value.trim(),l=document.getElementById("ll").value.trim(),u=document.getElementById("lu").value.trim().toLowerCase(),p=document.getElementById("lp").value;
 if(!f||!l||!u||p.length<6){toast("Fill in every field. Use a password of 6+ characters.");return}
+if(D.librarians.some(function(x){return x.Username==u})){toast("That username is taken.");return}
 var o={id:D.id++,FirstName:f,LastName:l,Email:"",Phone:"",Username:u,PassHash:await hp(u,p)};D.librarians.push(o);save();
-try{sessionStorage.setItem("lms-user",o.id)}catch(e){}tab="Dashboard";render();toast("Account created. You're logged in.")}
+try{sessionStorage.setItem("lms-user",o.id)}catch(e){}authMode="login";tab="Dashboard";render();toast("Account created. You're logged in.")}
 function logout(){try{sessionStorage.removeItem("lms-user")}catch(e){}render()}
 document.addEventListener("keydown",function(e){if(e.key=="Enter"){var b=document.getElementById("lgo");if(b&&document.getElementById("lp"))b.click()}});
+var authMode="login";
+function setAuth(m){authMode=m;render()}
+function modal(title,fields,onSave){
+var o=document.createElement("div");o.id="mdl";o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto;z-index:50";
+var h='<div class="add" style="max-width:460px;width:100%;grid-template-columns:1fr;margin:auto" role="dialog" aria-modal="true"><h2>'+esc(title)+'</h2>';
+fields.forEach(function(f){h+='<div><label>'+esc(f.label)+(f.req?" *":"")+'</label>'+(f.opts?'<select id="m_'+f.k+'">'+f.opts.map(function(p){return '<option value="'+esc(p[0])+'"'+(String(p[0])==String(f.value)?" selected":"")+'>'+esc(p[1])+'</option>'}).join("")+'</select>':'<input id="m_'+f.k+'" type="'+(f.type||"text")+'" value="'+esc(f.value)+'"'+(f.min!=null?' min="'+f.min+'"':"")+(f.step?' step="'+f.step+'"':"")+(f.type=="password"?' autocomplete="new-password"':"")+'>')+'</div>'});
+h+='<div style="display:flex;gap:8px"><button class="p" id="msave">Save changes</button><button class="s" id="mcancel">Cancel</button></div></div>';
+o.innerHTML=h;document.body.appendChild(o);
+function close(){o.remove()}
+o.querySelector("#mcancel").onclick=close;
+o.addEventListener("mousedown",function(e){if(e.target===o)close()});
+o.querySelector("#msave").onclick=async function(){var v={};
+fields.forEach(function(f){var el=document.getElementById("m_"+f.k);v[f.k]=f.type=="password"?el.value:el.value.trim()});
+for(var i=0;i<fields.length;i++)if(fields[i].req&&!v[fields[i].k]){toast("Enter "+fields[i].label+".");return}
+var ok=await onSave(v);if(ok!==false)close()};
+var fi=o.querySelector("input,select");if(fi)fi.focus()}
+function editEnt(t,id){var E=ENT[t],x=find(E.k,id);
+var fs=E.f.map(function(f,i){return {k:f,label:f,req:i<E.req,value:x[f],type:f=="CopiesAvailable"?"number":"text",min:f=="CopiesAvailable"?0:null}});
+if(t=="Librarians")fs.push({k:"Password",label:"New password (leave blank to keep current)",type:"password",value:""});
+modal("Edit "+E.one+" #"+id,fs,async function(v){var o={};
+E.f.forEach(function(f){o[f]=f=="CopiesAvailable"?Math.max(0,parseInt(v[f],10)||0):v[f]});
+if(t=="Librarians"){var un=(o.Username||"").toLowerCase(),pw=v.Password;
+if(un&&D.librarians.some(function(l){return l.id!=id&&l.Username==un})){toast("That username is taken.");return false}
+if(pw&&pw.length<6){toast("Password must be 6+ characters.");return false}
+if(pw&&!un){toast("Enter a username to set a password.");return false}
+if(!un&&x.PassHash){toast("This librarian needs a username to log in.");return false}
+if(x.PassHash&&un!=x.Username&&!pw){toast("Enter the password again when you change the username.");return false}
+o.Username=un;if(pw)o.PassHash=await hp(un,pw)}
+for(var k in o)x[k]=o[k];save();render();toast("Updated "+E.one+".")})}
+function editBorrow(id){var b=find("borrowings",id);
+modal("Edit borrowing #"+id,[
+{k:"MemberID",label:"Member",req:true,value:b.MemberID,opts:D.members.map(function(x){return [x.id,nm(x)]})},
+{k:"BookID",label:"Book",req:true,value:b.BookID,opts:D.books.map(function(x){return [x.id,x.Title]})},
+{k:"LibrarianID",label:"Librarian",req:true,value:b.LibrarianID,opts:D.librarians.map(function(x){return [x.id,nm(x)]})},
+{k:"BorrowDate",label:"Borrow date",req:true,type:"date",value:b.BorrowDate},
+{k:"DueDate",label:"Due date",req:true,type:"date",value:b.DueDate}],
+function(v){if(v.DueDate<v.BorrowDate){toast("Due date can't be before the borrow date.");return false}
+var nb=+v.BookID;
+if(nb!=b.BookID&&b.Status=="Borrowed"){var nk=find("books",nb);if(nk.CopiesAvailable<1){toast("No copies left of that book.");return false}nk.CopiesAvailable--;var ob=find("books",b.BookID);if(ob)ob.CopiesAvailable++}
+b.MemberID=+v.MemberID;b.BookID=nb;b.LibrarianID=+v.LibrarianID;b.BorrowDate=v.BorrowDate;b.DueDate=v.DueDate;save();render();toast("Borrowing updated.")})}
+function delBorrow(id){var b=find("borrowings",id),fl=D.fines.filter(function(f){return f.BorrowID==id});
+if(!confirm("Delete this borrowing"+(fl.length?" and its "+fl.length+" fine record(s)":"")+"?"))return;
+if(b.Status=="Borrowed"){var bk=find("books",b.BookID);if(bk)bk.CopiesAvailable++}
+D.fines=D.fines.filter(function(f){return f.BorrowID!=id});D.borrowings=D.borrowings.filter(function(x){return x.id!=id});save();render();toast("Deleted borrowing.")}
+function editFine(id){var f=find("fines",id);
+modal("Edit fine #"+id,[
+{k:"FineAmount",label:"Fine amount",req:true,type:"number",step:"0.01",min:0,value:f.FineAmount},
+{k:"PaymentStatus",label:"Status",value:f.PaymentStatus,opts:[["Unpaid","Unpaid"],["Paid","Paid"]]},
+{k:"PaidDate",label:"Paid on (only if paid)",type:"date",value:f.PaidDate||""}],
+function(v){var amt=parseFloat(v.FineAmount);if(isNaN(amt)||amt<0){toast("Enter a valid fine amount.");return false}
+f.FineAmount=amt;f.PaymentStatus=v.PaymentStatus;f.PaidDate=v.PaymentStatus=="Paid"?(v.PaidDate||today):null;save();render();toast("Fine updated.")})}
+function delFine(id){if(!confirm("Delete this fine record?"))return;D.fines=D.fines.filter(function(x){return x.id!=id});save();render();toast("Deleted fine.")}
 render();
 </script></body></html>
